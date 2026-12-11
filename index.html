@@ -837,11 +837,75 @@ async function parla(t,imp,force){
 }
 function zitto(){try{speechSynthesis.cancel()}catch(e){}try{if(Store.tts)Store.tts.stop()}catch(e){}}
 function annuncia(){if(!R)return;const c=R.cards[R.i];const L=String((c&&c.label)||'').trim();if(!L)return;const fz=String(R.imp.frase||'').trim();setTimeout(()=>{if(R&&R.cards[R.i]===c&&!R.pausa)parla((fz?fz+': ':'')+L.toLocaleLowerCase('it-IT'))},450)}
-let WL=null;
-async function wakeOn(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(e){}}
-function wakeOff(){try{if(WL)WL.release()}catch(e){}WL=null}
-function goFull(){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+/* ---------- schermo sempre acceso ----------
+   1) Screen Wake Lock, richiesto di nuovo ogni volta che il sistema lo rilascia;
+   2) un video nero di 3 secondi che gira di continuo, come quando si guarda un video. Serve dove il Wake Lock
+      manca o non funziona: iPad e iPhone meno recenti, app sulla schermata Home prima di iOS 18.4, pagine dentro
+      un riquadro che non lo concede (l'anteprima su Claude). Su iPhone e iPad parte sempre, insieme al Wake Lock.
+      Il video ha una traccia audio silenziosa, non è "muted" e non usa "loop": Safari tiene acceso lo schermo solo
+      per un video con audio, non silenziato e non in ripetizione automatica; Chrome solo per un video grande o con
+      audio. Dura meno di 5 secondi, così Android non mostra comandi di riproduzione. */
+const NS_MP4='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dD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTE1IGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTEwIHJjPWNyZiBtYnRyZWU9MSBjcmY9NDAuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMjAAgAAAABpliIQbOf//8PRQABBp8nJyddddddddddddeAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAdBmiBs5wjAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GaQGznCMABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAdBmmBs5wjAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GagGznCMABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZqgbOcIwAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GawGznCMABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZrgbOcIwAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GbAGznCMABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZsgbOcIwAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAdBm0Bs5wjAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZtgbOcIwAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAdBm4Bs5wjAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZugXOcIwAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAdBm8BM5wjAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAH',NS_WEBM='GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAsZEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1OsggsD7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECngAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WIa7YPmryiF4ecgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4ImwgUC6gUCagQKuAQAAAAAAAFzXgQJzxYiLZBFTYaMby5yBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQOdwAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgLsAAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WIa7YPmryiF4dnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAzLjAwMDAwMDAwMABzc9djwItjxYiLZBFTYaMby2fIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAzLjAwODAwMDAwMAAfQ7Z1SJ3ngQCji4IAAIAIC+Y7I6tgo6qBAACA8AIAnQEqQABAAABHCIWFiIWEiAICAAZwPEJgCrIg9zAA/v+rUICjioIAFYAICKyzDsajioIAKYAICKyzDsajioIAPYAICKyzDsajioIAUYAICKyzDsajioIAZYAICKyzDsajioIAeYAICKyzDsajioIAjYAICKyzDsajioIAoYAICKyzDsajioIAtYAICKyzDsajioIAyYAICKyzDsajloEAyADRAQABEBAAGAAYWC/0AAiOgACjioIA3YAICKyzDsajioIA8YAICKyzDsajioIBBYAICKyzDsajioIBGYAICKyzDsajioIBLYAICKyzDsajioIBQYAICKyzDsajioIBVYAICKyzDsajioIBaYAICKyzDsajioIBfYAICKyzDsajioIBkYAICKyzDsajloEBkADRAQABEBAAGAAYWC/0AAiOgACjioIBpYAICKyzDsajioIBuYAICKyzDsajioIBzYAICKyzDsajioIB4YAICKyzDsajioIB9YAICKyzDsajioICCYAICKyzDsajioICHYAICKyzDsajioICMYAICKyzDsajioICRYAICKyzDsajioICWYAICKyzDsajloECWADRAQABEBAAGAAYWC/0AAiOgACjioICbYAICKyzDsajioICgYAICKyzDsajioIClYAICKyzDsajioICqYAICKyzDsajioICvYAICKyzDsajioIC0YAICKyzDsajioIC5YAICKyzDsajioIC+YAICKyzDsajioIDDYAICKyzDsajioIDIYAICKyzDsajloEDIADRAQABEBAAGAAYWC/0AAiOgACjioIDNYAICKyzDsajioIDSYAICKyzDsajioIDXYAICKyzDsajioIDcYAICKyzDsajioIDhYAICKyzDsajioIDmYAICKyzDsajioIDrYAICKyzDsajioIDwYAICKyzDsajioID1YAICKyzDsajioID6YAICKyzDsajloED6ADRAQABEBAAGAAYWC/0AAiOgACjioID/YAICKyzDsajioIEEYAICKyzDsajioIEJYAICKyzDsajioIEOYAICKyzDsajioIETYAICKyzDsajioIEYYAICKyzDsajioIEdYAICKyzDsajioIEiYAICKyzDsajioIEnYAICKyzDsajioIEsYAICKyzDsajloEEsADRAQABEBAAGAAYWC/0AAiOgACjioIExYAICKyzDsajioIE2YAICKyzDsajioIE7YAICKyzDsajioIFAYAICKyzDsajioIFFYAICKyzDsajioIFKYAICKyzDsajioIFPYAICKyzDsajioIFUYAICKyzDsajioIFZYAICKyzDsajioIFeYAICKyzDsajloEFeADRAQABEBAUYABhYL/QACI6AACjioIFjYAICKyzDsajioIFoYAICKyzDsajioIFtYAICKyzDsajioIFyYAICKyzDsajioIF3YAICKyzDsajioIF8YAICKyzDsajioIGBYAICKyzDsajioIGGYAICKyzDsajioIGLYAICKyzDsajioIGQYAICKyzDsajloEGQADRAQABEBAAGAAYWC/0AAiOgACjioIGVYAICKyzDsajioIGaYAICKyzDsajioIGfYAICKyzDsajioIGkYAICKyzDsajioIGpYAICKyzDsajioIGuYAICKyzDsajioIGzYAICKyzDsajioIG4YAICKyzDsajioIG9YAICKyzDsajioIHCYAICKyzDsajloEHCADRAQABEBAAGAAYWC/0AAiOgACjioIHHYAICKyzDsajioIHMYAICKyzDsajioIHRYAICKyzDsajioIHWYAICKyzDsajioIHbYAICKyzDsajioIHgYAICKyzDsajioIHlYAICKyzDsajioIHqYAICKyzDsajioIHvYAICKyzDsajioIH0YAICKyzDsajloEH0ADRAQABEBAAGAAYWC/0AAiOgACjioIH5YAICKyzDsajioIH+YAICKyzDsajioIIDYAICKyzDsajioIIIYAICKyzDsajioIINYAICKyzDsajioIISYAICKyzDsajioIIXYAICKyzDsajioIIcYAICKyzDsajioIIhYAICKyzDsajioIImYAICKyzDsajloEImADRAQABEBAAGAAYWC/0AAiOgACjioIIrYAICKyzDsajioIIwYAICKyzDsajioII1YAICKyzDsajioII6YAICKyzDsajioII/YAICKyzDsajioIJEYAICKyzDsajioIJJYAICKyzDsajioIJOYAICKyzDsajioIJTYAICKyzDsajioIJYYAICKyzDsajloEJYADRAQABEBAAGAAYWC/0AAiOgACjioIJdYAICKyzDsajioIJiYAICKyzDsajioIJnYAICKyzDsajioIJsYAICKyzDsajioIJxYAICKyzDsajioIJ2YAICKyzDsajioIJ7YAICKyzDsajioIKAYAICKyzDsajioIKFYAICKyzDsajioIKKYAICKyzDsajloEKKADRAQABEBAAGAAYWC/0AAiOgACjioIKPYAICKyzDsajioIKUYAICKyzDsajioIKZYAICKyzDsajioIKeYAICKyzDsajioIKjYAICKyzDsajioIKoYAICKyzDsajioIKtYAICKyzDsajioIKyYAICKyzDsajioIK3YAICKyzDsajioIK8YAICKyzDsajloEK8ADRAQABEBAUYABhYL/QACI6AACjioILBYAICKyzDsajioILGYAICKyzDsajioILLYAICKyzDsajioILQYAICKyzDsajioILVYAICKyzDsajioILaYAICKyzDsajioILfYAICKyzDsajioILkYAICKyzDsajioILpYAICKyzDsagk6GKggu5AAgIrLMOxnWihADN/mAcU7trkbuPs4EAt4r3gQHxggJg8IEQ';
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// dentro un riquadro che non concede il Wake Lock (come l'anteprima su Claude) si passa subito al video
+const WL_VIETATO=(()=>{try{const fp=document.permissionsPolicy||document.featurePolicy;return !!(fp&&fp.allowsFeature&&!fp.allowsFeature('screen-wake-lock'))}catch(e){return false}})();
+let WL=null,wlPend=false,wlNo=false,SV=false,NSV=null;
+const wlOk=()=>'wakeLock' in navigator&&!wlNo&&!WL_VIETATO;
+function sveglio(){SV=true;if(IOS||!wlOk())nsvPlay();wlReq()}
+function riposo(){SV=false;try{if(WL)WL.release().catch(()=>{})}catch(e){}WL=null;try{if(NSV)NSV.pause()}catch(e){}}
+async function wlReq(){
+  if(!SV||WL||wlPend||WL_VIETATO||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+  wlPend=true;
+  try{
+    const s=await navigator.wakeLock.request('screen');wlPend=false;
+    if(!SV){s.release().catch(()=>{});return}
+    WL=s;wlNo=false;
+    s.addEventListener('release',()=>{if(WL===s)WL=null;if(SV&&document.visibilityState==='visible')setTimeout(wlReq,800)});
+  }catch(e){wlPend=false;wlNo=true;nsvPlay()}
+}
+function nsvEl(){
+  if(NSV)return NSV;
+  const v=document.createElement('video');
+  ['playsinline','webkit-playsinline','disableremoteplayback','disablepictureinpicture'].forEach(a=>v.setAttribute(a,''));
+  v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.preload='auto';
+  v.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.02;pointer-events:none;z-index:-1';
+  const bin=(b,t)=>{try{return URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:t}))}catch(e){return''}};
+  const srcs=[['video/mp4',NS_MP4],['video/webm',NS_WEBM]].map(([t,b])=>({t,blob:bin(b,t),data:'data:'+t+';base64,'+b}));
+  // prima blob:, poi data: se la pagina non permette la prima (succede dentro alcuni riquadri)
+  const carica=m=>{v.dataset.modo=m;v.textContent='';srcs.forEach(s=>{if(!s[m])return;const e=document.createElement('source');e.type=s.t;e.src=s[m];v.appendChild(e)});try{v.load()}catch(e){}};
+  v._riprova=()=>{if(v.dataset.modo!=='blob')return false;carica('data');return true};
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>2)v.currentTime=.1});
+  v.addEventListener('ended',()=>{if(SV){try{v.currentTime=0}catch(e){}nsvPlay()}});
+  carica('blob');document.body.appendChild(v);NSV=v;return v;
+}
+function nsvPlay(){
+  if(!SV)return;
+  let v;try{v=nsvEl()}catch(e){return}
+  if(!v.paused&&!v.ended)return;
+  try{const p=v.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotSupportedError'&&v._riprova&&v._riprova()){const q=v.play();if(q&&q.catch)q.catch(()=>{})}})}catch(e){}
+}
+const nsvVa=()=>!!(NSV&&!NSV.paused&&!NSV.ended);
+
+/* ---------- schermo intero ---------- */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function fsOk(){try{return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)}catch(e){return false}}
+function fsApp(){try{return matchMedia('(display-mode: fullscreen)').matches}catch(e){return false}}
+const inFull=()=>!!fsEl()||fsApp();
+let fsSeen=false;
+function goFull(){if(inFull()||!fsOk())return;try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 function exitFull(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen()}catch(e){}}
+function fsCambio(){
+  if(fsEl()){if(R)fsSeen=true;const t=$('#toast');if(t&&/tutto schermo/.test(t.textContent))t.classList.remove('on');return}
+  if(R&&!R.fine&&!P.el.hidden&&fsSeen)toast('Tocca lo schermo per tornare a tutto schermo');
+  wlReq();
+}
+document.addEventListener('fullscreenchange',fsCambio);document.addEventListener('webkitfullscreenchange',fsCambio);
+// ogni tocco sull'agenda rimette lo schermo intero e riaccende ciò che il sistema ha spento
+function toccoPlay(){
+  if(!R||R.fine||P.el.hidden)return;
+  if(SV){if((IOS||!wlOk())&&!nsvVa())nsvPlay();if(!WL)wlReq()}
+  if(fsOk()&&!inFull())goFull();
+}
 
 /* ---------- modalità bambino ---------- */
 const P={el:$('#play'),now:$('#pNow'),disc:$('#pDisc'),wedge:$('#pWedge'),wait:$('#pWait'),fatto:$('#pFatto'),next:$('#pNext'),goal:$('#pGoal'),pz:$('#pPz'),pzd:$('#pPzd'),handle:$('#pHandle'),bar:$('#pBar'),end:$('#pEnd'),conf:$('#pConf')};
@@ -907,7 +971,7 @@ function startRun(aid,saved){
   else R={ag:aid,b:a.bambino,titolo:a.titolo||'',cards:clone(src),st:src.map(()=>'todo'),i:0,acc:0,seg:now,extra:0,warned:{},scaduto:false,pausa:null,pz:0,fine:false,muto:false};
   R.imp=impDi(R.b);const kid=col(S.bambini[R.b]);P.el.style.setProperty('--kid',kid);P.el.style.setProperty('--kid-ink',scuro(kid)?'#ffffff':'#14161c');
   P.end.hidden=true;P.end.innerHTML='';P.bar.hidden=true;P.conf.innerHTML='';P.el.hidden=false;document.body.classList.add('playing');
-  goFull();wakeOn();tickT=setInterval(tick,250);renderPlay(true);loop();if(!saved)annuncia();saveRun();
+  fsSeen=!!fsEl();sveglio();goFull();tickT=setInterval(tick,250);renderPlay(true);loop();if(!saved)annuncia();saveRun();
 }
 function tick(){
   if(!R||R.fine)return;const now=Date.now();
@@ -969,7 +1033,7 @@ function fine(){
   if(!R)return;R.fine=true;R.pausa=null;clearInterval(tickT);cancelAnimationFrame(rafId);chiudiBar();P.handle.classList.remove('call');P.fatto.hidden=true;P.pz.hidden=true;
   const done=R.cards.map((c,j)=>R.st[j]==='fatto'?cardHTML(c,'tiny','done'):'').join('');
   P.end.innerHTML=`<h2>Tutto fatto!</h2><div class="p-strip">${done}</div><div class="row cen"><button class="btn" data-pact="ricomincia">${ic('undo')}Ricomincia</button><button class="btn" data-pact="esci">${ic('exit')}Esci</button></div>`;P.end.hidden=false;fitLabels(P.end);
-  suono('festa');if(R.imp.festa==='festa')coriandoli();setTimeout(()=>parla('Tutto fatto!'),500);lsSet(LSRUN,null);
+  suono('festa');if(R.imp.festa==='festa')coriandoli();setTimeout(()=>parla('Tutto fatto!'),500);lsSet(LSRUN,null);riposo();
 }
 function coriandoli(){
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
@@ -1004,7 +1068,7 @@ function dlgInserisci(){
 }
 function inserisci(card){if(!R)return;card.k=uid();card.dur=R.imp.durBase||null;card.premio=false;R.cards.splice(R.i+1,0,card);R.st.splice(R.i+1,0,'todo');renderPlay(false);toast('Inserita dopo l’attività in corso');saveRun()}
 async function esci(){if(S.cfg&&S.cfg.pin){chiudiBar();const ok=await chiediPin(false);if(!ok)return}stopRun()}
-function stopRun(){clearInterval(tickT);cancelAnimationFrame(rafId);clearTimeout(barT);P.bar.hidden=true;P.el.hidden=true;P.end.hidden=true;P.conf.innerHTML='';document.body.classList.remove('playing');wakeOff();exitFull();zitto();R=null;busy=false;lsSet(LSRUN,null);render()}
+function stopRun(){clearInterval(tickT);cancelAnimationFrame(rafId);clearTimeout(barT);P.bar.hidden=true;P.el.hidden=true;P.end.hidden=true;P.conf.innerHTML='';document.body.classList.remove('playing');riposo();exitFull();zitto();R=null;busy=false;lsSet(LSRUN,null);render()}
 function saveRun(){if(!R||R.fine)return;const o=Object.assign({},R,{acc:elapsed(),seg:null,salvato:Date.now()});delete o.imp;delete o.fp;lsSet(LSRUN,o)}
 function holdable(el,ms,cb,onShort){
   let t=0,st=0,raf=0;
@@ -1028,12 +1092,13 @@ const PACT={
   ricomincia:()=>{if(!R)return;const ag=R.ag;if(!S.agende[ag]){stopRun();return}lsSet(LSRUN,null);R=null;startRun(ag)}
 };
 P.el.addEventListener('click',e=>{const b=e.target.closest('[data-pact]');if(!b||!P.el.contains(b))return;if(!P.bar.hidden&&P.bar.contains(b))armBar();const f=PACT[b.dataset.pact];if(f)f(b)});
+P.el.addEventListener('click',toccoPlay);P.el.addEventListener('touchend',toccoPlay,{passive:true});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#dlg').hidden){closeDlg();return}if(R&&!P.el.hidden&&!R.fine){if(P.bar.hidden)apriBar();else chiudiBar();return}if($('#libp.open'))closeLib()});
 
 /* ---------- avvio ---------- */
 window.addEventListener('hashchange',()=>{closeLib();if(fotoTmp){URL.revokeObjectURL(fotoTmp.url);fotoTmp=null}render();window.scrollTo(0,0)});
 window.addEventListener('pagehide',()=>{flushDeb();saveRun()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushDeb();saveRun()}else if(R&&!R.fine){wakeOn();tick();updateDisc(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushDeb();saveRun()}else if(R&&!R.fine){wlReq();if(IOS||!wlOk())nsvPlay();tick();updateDisc(true);if(fsSeen&&fsOk()&&!inFull())setTimeout(()=>{if(R&&!R.fine&&!inFull())toast('Tocca lo schermo per tornare a tutto schermo')},600)}});
 try{if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{ITV=null}}catch(e){}
 if(STANDALONE){
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
